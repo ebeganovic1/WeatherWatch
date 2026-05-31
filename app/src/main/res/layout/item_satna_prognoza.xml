@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="64dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/tvSat"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="11sp"
+        android:textColor="#888" />
+
+    <ImageView
+        android:id="@+id/ivSatnaIkona"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginVertical="4dp" />
+
+    <TextView
+        android:id="@+id/tvSatnaTemp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="?colorOnSurface" />
+
+    <TextView
+        android:id="@+id/tvSatnaPadavine"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="10sp"
+        android:textColor="?attr/colorPrimary" />
+
+</LinearLayout>
