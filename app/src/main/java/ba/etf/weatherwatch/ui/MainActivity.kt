@@ -7,16 +7,20 @@ import android.view.Menu
 import android.view.MenuItem
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.asLiveData
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import ba.etf.weatherwatch.R
+import ba.etf.weatherwatch.WeatherWatchApplication
 import ba.etf.weatherwatch.model.Drzava
 import ba.etf.weatherwatch.model.Grad
 import ba.etf.weatherwatch.viewmodel.MainViewModel
@@ -33,7 +37,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dodajDugme: MaterialButton
     private lateinit var prikaziDugme: MaterialButton
     private lateinit var tvBroj: TextView
+    private lateinit var tvBrojKesiranih: TextView
     private lateinit var recycler: RecyclerView
+    private lateinit var progressBarMain: ProgressBar
+    private lateinit var contentContainer: android.view.View
 
     private var ignoreDrzavaChange = false
     private var ignoreGradChange = false
@@ -56,7 +63,10 @@ class MainActivity : AppCompatActivity() {
         dodajDugme    = findViewById(R.id.dodajLokacijuDugme)
         prikaziDugme  = findViewById(R.id.prikaziPrognozuDugme)
         tvBroj        = findViewById(R.id.brojLokacija)
+        tvBrojKesiranih = findViewById(R.id.tvBrojKesiranih)
         recycler      = findViewById(R.id.recyclerLokacije)
+        progressBarMain  = findViewById(R.id.progressBarMain)
+        contentContainer = findViewById(R.id.contentContainer)
 
         adapter = LokacijaAdapter(this) { lok ->
             startActivity(Intent(this, DetaljiActivity::class.java).putExtra("LOKACIJA", lok.naziv))
@@ -68,6 +78,12 @@ class MainActivity : AppCompatActivity() {
         setupTipSpinner()
         setupFilterSpinner()
         observeViewModel()
+
+        vm.ucitajSacuvaneLokacije()
+
+        WeatherWatchApplication.instance.repository.getBrojKesiranih().asLiveData().observe(this) { broj ->
+            tvBrojKesiranih.text = getString(R.string.kesirano_format, broj)
+        }
 
         dodajDugme.setOnClickListener {
             vm.dodajLokaciju()
@@ -89,6 +105,7 @@ class MainActivity : AppCompatActivity() {
             adapter.fahrenheit = fahrenheit
             adapter.notifyDataSetChanged()
         }
+        vm.osvjeziSveLokacije()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -99,6 +116,10 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.action_settings) {
             startActivity(Intent(this, SettingsActivity::class.java))
+            return true
+        }
+        if (item.itemId == R.id.action_refresh) {
+            vm.osvjeziSveLokacije()
             return true
         }
         return super.onOptionsItemSelected(item)
@@ -168,6 +189,19 @@ class MainActivity : AppCompatActivity() {
         vm.filterovaneLokacije.observe(this) { lokacije ->
             adapter.submitList(lokacije.toMutableList())
             tvBroj.text = getString(R.string.pronadeno, lokacije.size)
+        }
+
+        vm.isLoading.observe(this) { loading ->
+            progressBarMain.visibility = if (loading) android.view.View.VISIBLE else android.view.View.GONE
+            contentContainer.visibility = if (loading) android.view.View.GONE else android.view.View.VISIBLE
+        }
+
+        vm.greska.observe(this) { poruka ->
+            if (poruka != null) {
+                Snackbar.make(recycler, poruka, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.pokusaj_ponovo) { vm.osvjeziSveLokacije() }
+                    .show()
+            }
         }
     }
 

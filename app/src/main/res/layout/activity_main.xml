@@ -13,7 +13,16 @@
         android:background="?attr/colorPrimary"
         android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar" />
 
+    <ProgressBar
+        android:id="@+id/progressBarMain"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="32dp"
+        android:visibility="gone" />
+
     <ScrollView
+        android:id="@+id/contentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -149,6 +158,14 @@
                         android:layout_marginTop="8dp"
                         android:textSize="13sp"
                         android:textColor="?attr/colorPrimary" />
+
+                    <TextView
+                        android:id="@+id/tvBrojKesiranih"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="12sp"
+                        android:textColor="#888" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/prikaziPrognozuDugme"

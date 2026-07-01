@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -29,6 +30,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {
@@ -43,6 +47,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.ktx)
 
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.kotlinx.coroutines.android)
+
     testImplementation(libs.junit)
 
     androidTestImplementation(libs.androidx.junit)
@@ -51,4 +63,19 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.espresso.intents)
     androidTestImplementation(libs.androidx.espresso.contrib)
+}
+
+// espresso-contrib pulls accessibility-test-framework, which requests hamcrest 2.2 and
+// bumps the whole graph's hamcrest-core/-library up from 1.3. hamcrest-integration:1.3
+// (a real jar transitively required by espresso-core) is not binary-compatible with the
+// hamcrest 2.2 CoreMatchers, causing a NoSuchMethodError on allOf(...) at runtime.
+// Forcing everything back down to 1.3 avoids the version clash.
+configurations.all {
+    resolutionStrategy {
+        force(
+            "org.hamcrest:hamcrest-core:1.3",
+            "org.hamcrest:hamcrest-library:1.3",
+            "org.hamcrest:hamcrest-integration:1.3"
+        )
+    }
 }

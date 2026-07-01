@@ -3,14 +3,21 @@ package ba.etf.weatherwatch.viewmodel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import ba.etf.weatherwatch.WeatherWatchApplication
 import ba.etf.weatherwatch.data.DrzavaStaticData
 import ba.etf.weatherwatch.data.GradStaticData
 import ba.etf.weatherwatch.data.WeatherStaticData
 import ba.etf.weatherwatch.model.Drzava
 import ba.etf.weatherwatch.model.Grad
 import ba.etf.weatherwatch.model.Lokacija
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainViewModel : ViewModel() {
+
+    private val repository get() = WeatherWatchApplication.instance.repository
 
     val filterOpcije = listOf(
         "Sve moje lokacije",
@@ -45,8 +52,42 @@ class MainViewModel : ViewModel() {
     private val _odabraniFilter = MutableLiveData("Sve moje lokacije")
     val odabraniFilter: LiveData<String> = _odabraniFilter
 
+    private val _isLoading = MutableLiveData(false)
+    val isLoading: LiveData<Boolean> = _isLoading
+
+    private val _greska = MutableLiveData<String?>(null)
+    val greska: LiveData<String?> = _greska
+
     init {
         postaviFilter("Sve moje lokacije")
+    }
+
+    fun ucitajSacuvaneLokacije() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val sacuvane = repository.getSacuvaneLokacije()
+            sacuvane.forEach { WeatherStaticData.dodajLokaciju(it) }
+            withContext(Dispatchers.Main) {
+                postaviFilter(_odabraniFilter.value ?: "Sve moje lokacije")
+            }
+        }
+    }
+
+    fun osvjeziSveLokacije() {
+        _isLoading.value = true
+        _greska.value = null
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                repository.osvjeziSveLokacije(WeatherStaticData.getLokacijeKorisnika())
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    _greska.value = "Greška pri dohvatanju podataka. Prikazuju se keširani podaci."
+                }
+            }
+            withContext(Dispatchers.Main) {
+                _isLoading.value = false
+                postaviFilter(_odabraniFilter.value ?: "Sve moje lokacije")
+            }
+        }
     }
 
     fun postaviFilter(filter: String) {
@@ -103,6 +144,14 @@ class MainViewModel : ViewModel() {
         _gradoviZaDrzavu.value = emptyList()
         _dugmeEnabled.value    = false
         postaviFilter(_odabraniFilter.value ?: "Sve moje lokacije")
+
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.salvaLokaciju(lokacija)
+            repository.dohvatiPrognozu(lokacija)
+            withContext(Dispatchers.Main) {
+                postaviFilter(_odabraniFilter.value ?: "Sve moje lokacije")
+            }
+        }
     }
 
     private fun provjeriDugme() {

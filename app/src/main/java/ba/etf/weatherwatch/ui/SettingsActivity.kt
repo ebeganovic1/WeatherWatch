@@ -5,9 +5,16 @@ import android.os.Bundle
 import android.widget.CompoundButton
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.asLiveData
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import ba.etf.weatherwatch.R
+import ba.etf.weatherwatch.WeatherWatchApplication
 import android.widget.RadioGroup
+import android.widget.TextView
+import kotlinx.coroutines.launch
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -16,6 +23,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var rgJedinice: RadioGroup
     private lateinit var swNotifikacije: SwitchMaterial
     private lateinit var swOluja: SwitchMaterial
+    private lateinit var tvBrojKesiranih: TextView
+    private lateinit var btnObrisiKes: MaterialButton
 
     private var loading = false
 
@@ -35,9 +44,28 @@ class SettingsActivity : AppCompatActivity() {
         rgJedinice    = findViewById(R.id.rgJedinice)
         swNotifikacije = findViewById(R.id.swNotifikacije)
         swOluja       = findViewById(R.id.swOluja)
+        tvBrojKesiranih = findViewById(R.id.tvBrojKesiranih)
+        btnObrisiKes  = findViewById(R.id.btnObrisiKes)
 
         loadFromPrefs()
         setupListeners()
+        setupKesSekciju()
+    }
+
+    private fun setupKesSekciju() {
+        val repository = WeatherWatchApplication.instance.repository
+        tvBrojKesiranih.text = getString(R.string.kesirano_format, 0)
+
+        repository.getBrojKesiranih().asLiveData().observe(this) { broj ->
+            tvBrojKesiranih.text = getString(R.string.kesirano_format, broj)
+        }
+
+        btnObrisiKes.setOnClickListener {
+            lifecycleScope.launch {
+                repository.obrisiKes()
+                Snackbar.make(btnObrisiKes, R.string.kes_obrisan, Snackbar.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun loadFromPrefs() {

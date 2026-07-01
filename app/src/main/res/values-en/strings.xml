@@ -32,4 +32,15 @@
     <!-- MainActivity -->
     <string name="dodano">Location added!</string>
     <string name="pronadeno">Found %d locations</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="pokusaj_ponovo">Retry</string>
+
+    <!-- Cache (Spirala 2) -->
+    <string name="settings_kes">CACHE</string>
+    <string name="kesirano_format">Cached: %d</string>
+    <string name="obrisi_kes">Clear cached data</string>
+    <string name="kes_obrisan">Cached data cleared</string>
+    <string name="greska_dohvatanja">Error fetching data. Showing cached data.</string>
+    <string name="prikazuju_se_kesirani">Showing cached data</string>
+    <string name="nema_podataka">No data available</string>
 </resources>

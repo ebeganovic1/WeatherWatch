@@ -32,4 +32,15 @@
     <!-- MainActivity -->
     <string name="dodano">Lokacija dodana!</string>
     <string name="pronadeno">Pronađeno je %d lokacija</string>
+    <string name="action_refresh">Osvježi</string>
+    <string name="pokusaj_ponovo">Pokušaj ponovo</string>
+
+    <!-- Keš (Spirala 2) -->
+    <string name="settings_kes">KEŠ</string>
+    <string name="kesirano_format">Keširano: %d</string>
+    <string name="obrisi_kes">Obriši keširane podatke</string>
+    <string name="kes_obrisan">Keširani podaci obrisani</string>
+    <string name="greska_dohvatanja">Greška pri dohvatanju podataka. Prikazuju se keširani podaci.</string>
+    <string name="prikazuju_se_kesirani">Prikazuju se keširani podaci</string>
+    <string name="nema_podataka">Nema dostupnih podataka</string>
 </resources>

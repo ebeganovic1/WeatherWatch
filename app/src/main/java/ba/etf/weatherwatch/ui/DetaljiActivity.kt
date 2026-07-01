@@ -3,23 +3,40 @@ package ba.etf.weatherwatch.ui
 import android.content.Context
 import android.os.Bundle
 import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import ba.etf.weatherwatch.R
 import ba.etf.weatherwatch.data.WeatherStaticData
+import ba.etf.weatherwatch.model.Prognoza
+import ba.etf.weatherwatch.viewmodel.DetaljiViewModel
 
 class DetaljiActivity : AppCompatActivity() {
+
+    private val vm: DetaljiViewModel by viewModels()
+    private lateinit var naziv: String
+    private lateinit var progressBarDetalji: ProgressBar
+
+    private lateinit var tvGlavnaTemp: TextView
+    private lateinit var tvGlavniOpis: TextView
+    private lateinit var tvOsjecaj: TextView
+    private lateinit var tvMinMaxGl: TextView
+    private lateinit var ivBg: ImageView
+    private lateinit var ivIcon: ImageView
+    private lateinit var rvSatna: RecyclerView
+    private lateinit var rvDnevna: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detalji)
 
-        val naziv = intent.getStringExtra("LOKACIJA") ?: ""
-        val prognoza = WeatherStaticData.getPrognozu(naziv)
+        naziv = intent.getStringExtra("LOKACIJA") ?: ""
 
         val toolbar = findViewById<Toolbar>(R.id.toolbarDetalji)
         setSupportActionBar(toolbar)
@@ -27,17 +44,39 @@ class DetaljiActivity : AppCompatActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         toolbar.setNavigationOnClickListener { finish() }
 
+        progressBarDetalji = findViewById(R.id.progressBarDetalji)
+        tvGlavnaTemp  = findViewById(R.id.tvGlavnaTemp)
+        tvGlavniOpis  = findViewById(R.id.tvGlavniOpis)
+        tvOsjecaj     = findViewById(R.id.tvOsjecaj)
+        tvMinMaxGl    = findViewById(R.id.tvMinMaxGlavni)
+        ivBg          = findViewById(R.id.ivBgGradient)
+        ivIcon        = findViewById(R.id.ivMainWeatherIcon)
+        rvSatna       = findViewById(R.id.rvSatnaPrognoza)
+        rvDnevna      = findViewById(R.id.rvDnevnaPrognoza)
+
+        vm.prognoza.observe(this) { populateUI(it) }
+        vm.isLoading.observe(this) { loading ->
+            progressBarDetalji.visibility = if (loading) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        vm.greska.observe(this) { poruka ->
+            if (poruka != null) {
+                Snackbar.make(tvGlavnaTemp, poruka, Snackbar.LENGTH_LONG).show()
+            }
+        }
+
+        // Odmah prikazati mock/keširanu prognozu (sinhrono, bez čekanja na mrežu), pa je
+        // osvježiti stvarnim API podacima čim stignu (vm.prognoza observer iznad).
+        populateUI(WeatherStaticData.getPrognozu(naziv))
+
+        val lokacija = WeatherStaticData.getSveLokacije().firstOrNull { it.naziv == naziv }
+        if (lokacija != null) {
+            vm.ucitajPrognozu(lokacija)
+        }
+    }
+
+    private fun populateUI(prognoza: Prognoza?) {
         val prefs = getSharedPreferences("ww_prefs", Context.MODE_PRIVATE)
         val fahrenheit = prefs.getString("jedinice", "celsius") == "fahrenheit"
-
-        val tvGlavnaTemp  = findViewById<TextView>(R.id.tvGlavnaTemp)
-        val tvGlavniOpis  = findViewById<TextView>(R.id.tvGlavniOpis)
-        val tvOsjecaj     = findViewById<TextView>(R.id.tvOsjecaj)
-        val tvMinMaxGl    = findViewById<TextView>(R.id.tvMinMaxGlavni)
-        val ivBg          = findViewById<ImageView>(R.id.ivBgGradient)
-        val ivIcon        = findViewById<ImageView>(R.id.ivMainWeatherIcon)
-        val rvSatna       = findViewById<RecyclerView>(R.id.rvSatnaPrognoza)
-        val rvDnevna      = findViewById<RecyclerView>(R.id.rvDnevnaPrognoza)
 
         if (prognoza != null) {
             val tempStr = if (fahrenheit)
